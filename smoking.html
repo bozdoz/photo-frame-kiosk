@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111310">
+  <link rel="icon" href="data:,">
+  <title>Tobacco deaths · US, Canada &amp; Mexico</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: #111310; color: #eeeee5; font-family: Arial, Helvetica, sans-serif; }
+    main { min-height: 100vh; padding: 5vh 5vw; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    main::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, #e2bc7840, transparent 70%); opacity: var(--glow, 0); }
+    .hero { width: 100%; text-align: center; position: relative; }
+    h1 { font-size: clamp(22px, 4.4vw, 64px); font-weight: 700; margin: 0 0 2vh; letter-spacing: -.035em; }
+    .counter { display: flex; justify-content: center; font-size: clamp(70px, 21vw, 320px); line-height: 1.04; letter-spacing: -.045em; font-weight: 700; color: #e2bc78; }
+    .counting { font-size: clamp(24px, 4vw, 52px); font-weight: 700; margin: 1vh 0 0; letter-spacing: -.035em; }
+    .context { color: #a6ac9e; font-size: clamp(12px, 1.4vw, 18px); margin: 4vh 0 0; }
+    .digit { position: relative; display: inline-block; width: .63em; height: 1.04em; overflow: hidden; text-align: center; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+    .digit.punctuation { width: .3em; }
+    .face { position: absolute; inset: 0; }
+    .incoming { animation: enter .42s cubic-bezier(.2,.75,.25,1) both; }
+    .outgoing { animation: leave .42s cubic-bezier(.2,.75,.25,1) both; }
+    @keyframes enter { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes leave { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+    /* Apply glow outside the clipped digit slots so it follows the glyphs, not their boxes. */
+    .closing .counter { animation: heartbeat var(--beat, 1s) ease-in-out infinite; filter: drop-shadow(0 0 22px #e2bc7855); }
+    .closing h1, .closing .context { opacity: var(--quiet, 1); }
+    .closing .hero { opacity: var(--visibility, 1); }
+    .arrival .counter { transform: scale(var(--scale, 1)); opacity: var(--reveal, 1); filter: blur(var(--blur, 0px)) drop-shadow(0 0 var(--halo, 0px) #e2bc7880); }
+    @keyframes heartbeat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.025); } 60% { transform: scale(.995); } }
+    .debug { position: fixed; z-index: 2; bottom: 12px; left: 12px; right: 12px; max-height: 45vh; overflow: auto; padding: 16px; border: 1px solid #555b4c; background: #111310f5; font-size: 12px; }
+    .debug-heading, .debug-values, .controls, .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .debug-heading, .meta { margin-bottom: 12px; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .15em; color: #a6ac9e; }
+    .mode.simulated { color: #e2bc78; }
+    .clock { display: inline-flex; font-size: 24px; line-height: 1.04; margin-top: 6px; }
+    .zone, .diagnostics, .metric-label { color: #a6ac9e; }
+    .diagnostics { text-align: right; line-height: 1.8; }
+    .controls { justify-content: flex-start; margin-top: 12px; gap: 8px; }
+    button { background: transparent; border: 1px solid #555b4c; border-radius: 4px; padding: 7px 12px; color: #eeeee5; cursor: pointer; font: inherit; }
+    button:hover, button:focus-visible { background: #2b3025; border-color: #e2bc78; outline: none; }
+    footer { color: #858c7b; line-height: 1.5; margin-top: 12px; font-size: 11px; }
+    footer a { color: inherit; text-underline-offset: 3px; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .incoming, .outgoing, .closing .counter { animation: none; }
+      .outgoing { display: none; }
+      .arrival .counter { transform: none; opacity: 1; filter: none; text-shadow: none; }
+      .closing .hero, .closing h1, .closing .context { opacity: 1; }
+      main::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="heading">
+      <h1 id="heading">Tobacco deaths this year:</h1>
+      <div id="counter" class="counter" role="img" aria-label="Loading estimate"></div>
+      <p class="counting">and counting.</p>
+      <p class="context">US · Canada · Mexico · <span id="year"></span> · Estimated</p>
+    </section>
+  </main>
+  <aside class="debug" id="debug" aria-label="Debug clock" hidden>
+    <section class="meta" aria-label="Annual projection">
+      <div><div class="metric-label">Annual baseline · GBD 2023</div><div class="metric-value" id="annual"></div></div>
+      <div class="remaining"><div class="metric-label">Until the new year · local midnight</div><div class="metric-value" id="remaining"></div></div>
+    </section>
+      <div class="debug-heading"><span class="eyebrow">Debug clock</span><span class="mode" id="mode">Live · device clock</span></div>
+      <div class="debug-values">
+        <div><div class="date" id="date"></div><div><span id="clock" class="clock" role="img" aria-label="Current time"></span><span id="zone" class="zone"></span></div></div>
+        <div class="diagnostics"><div id="progress"></div><div id="pace"></div></div>
+      </div>
+      <div class="controls"><button id="rollover" type="button">Preview New Year</button><button id="next-death" type="button">Preview next increment</button><button id="live" type="button">Use real time</button><button id="hide-debug" type="button">Hide debug</button></div>
+    <footer>
+      Tobacco Atlas / GBD 2023:
+      <a href="https://tobaccoatlas.org/factsheets/united-states-of-america/">US: 358,821</a> +
+      <a href="https://tobaccoatlas.org/factsheets/canada/">Canada: 39,520</a> +
+      <a href="https://tobaccoatlas.org/factsheets/mexico/">Mexico: 50,563</a> = 448,904.<br>
+      Fixed annual baseline distributed evenly through the current year; no trend adjustment. This is a modeled estimate, not a live death count.<br>
+      <a href="https://tobaccoatlas.org/country-factsheet-sources/">Source methodology</a>. Coverage is these three countries. Offline accuracy depends on the device clock.
+    </footer>
+  </aside>
+  <noscript>This counter requires JavaScript to calculate the estimate from the current date.</noscript>
+  <script>
+    (function () {
+    'use strict';
+
+    // Matched country estimates from Tobacco Atlas / GBD 2023. Do not mix national models.
+    // Keep this fixed until comparable historical totals support a combined trend adjustment.
+    var baselineYear = 2023;
+    var countryDeaths = { US: 358821, Canada: 39520, Mexico: 50563 };
+    var annualBaseline = Object.keys(countryDeaths).reduce(function (sum, country) { return sum + countryDeaths[country]; }, 0);
+
+    function estimateAt(now) {
+      var year = now.getFullYear();
+      var start = new Date(year, 0, 1).getTime();
+      var end = new Date(year + 1, 0, 1).getTime();
+      var fraction = Math.max(0, Math.min(1, (now.getTime() - start) / (end - start)));
+      var annual = annualBaseline;
+      return { year: year, start: start, end: end, fraction: fraction, annual: annual,
+        deaths: Math.floor(annual * fraction), secondsLeft: Math.ceil((end - now.getTime()) / 1000),
+        secondsPerDeath: annual > 0 ? (end - start) / 1000 / annual : Infinity };
+    }
+
+    // Display: no network requests, external fonts, or dependencies.
+    var params = new URLSearchParams(location.search);
+    var simulation = null;
+    var previousYear;
+    var timer;
+    var rolloverFrame;
+    var billboard = document.querySelector('main');
+    var numberFormat = new Intl.NumberFormat('en-CA');
+    var dateFormat = new Intl.DateTimeFormat('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    var debug = document.getElementById('debug');
+    debug.hidden = params.get('debug') !== '1';
+
+    function pad(value) { return String(value).padStart(2, '0'); }
+
+    function digits(element, value, animate) {
+      var old = element.dataset.value;
+      if (old === value) return;
+      element.dataset.value = value;
+      element.setAttribute('aria-label', element.id === 'counter' ? numberFormat.format(Number(value.replace(/,/g, ''))) + ' estimated deaths' : value);
+      if (!old || old.length !== value.length || !animate) {
+        element.textContent = '';
+        Array.from(value).forEach(function (character) {
+          var slot = document.createElement('span');
+          slot.className = 'digit' + (/\d/.test(character) ? '' : ' punctuation');
+          slot.setAttribute('aria-hidden', 'true');
+          var face = document.createElement('span');
+          face.className = 'face';
+          face.textContent = character;
+          slot.appendChild(face);
+          element.appendChild(slot);
+        });
+        return;
+      }
+      Array.from(value).forEach(function (character, i) {
+        if (old[i] === character) return;
+        var slot = element.children[i];
+        slot.textContent = '';
+        var outgoing = document.createElement('span');
+        outgoing.className = 'face outgoing';
+        outgoing.textContent = old[i];
+        var incoming = document.createElement('span');
+        incoming.className = 'face incoming';
+        incoming.textContent = character;
+        slot.appendChild(outgoing);
+        slot.appendChild(incoming);
+      });
+    }
+
+    function clockNow() {
+      return simulation ? new Date(simulation.time + (performance.now() - simulation.started) * simulation.speed) : new Date();
+    }
+
+    function simulate(time, speed) {
+      simulation = { time: time, started: performance.now(), speed: speed };
+      tick();
+    }
+
+    // Use the modeled clock for every frame: previews, reloads, and a delayed timer stay in sync.
+    function renderRollover(now) {
+      window.cancelAnimationFrame(rolloverFrame);
+      var state = estimateAt(now);
+      // The animation loop crosses midnight precisely, even between the one-second updates.
+      if (state.year !== previousYear) { tick(); return; }
+      var remaining = state.end - now.getTime();
+      var age = now.getTime() - state.start;
+      var closing = remaining > 0 && remaining <= 10000;
+      var arrival = age >= 0 && age < 4000;
+      billboard.classList.toggle('closing', closing);
+      billboard.classList.toggle('arrival', arrival);
+      billboard.style.setProperty('--beat', (0.18 + 0.82 * remaining / 10000) + 's');
+      billboard.style.setProperty('--quiet', closing ? String(0.3 + 0.7 * remaining / 10000) : '1');
+      // A short breath of darkness before midnight; zero itself is never delayed.
+      billboard.style.setProperty('--visibility', String(Math.min(1, remaining / 650)));
+      var settle = Math.min(1, age / 1800);
+      billboard.style.setProperty('--reveal', String(Math.min(1, age / 120)));
+      billboard.style.setProperty('--scale', String(1 + 0.22 * Math.pow(1 - settle, 3)));
+      billboard.style.setProperty('--blur', (10 * Math.pow(1 - settle, 3)) + 'px');
+      billboard.style.setProperty('--halo', (65 * (1 - age / 4000)) + 'px');
+      billboard.style.setProperty('--glow', arrival ? String(0.8 * (1 - age / 4000)) : '0');
+      if (closing || arrival) {
+        rolloverFrame = window.requestAnimationFrame(function () { renderRollover(clockNow()); });
+      }
+    }
+
+    function tick() {
+      window.clearTimeout(timer);
+      var now = clockNow();
+      var state = estimateAt(now);
+      document.getElementById('year').textContent = state.year;
+      digits(document.getElementById('counter'), numberFormat.format(state.deaths), previousYear === state.year);
+      previousYear = state.year;
+      document.getElementById('annual').textContent = numberFormat.format(state.annual);
+      var left = state.secondsLeft;
+      document.getElementById('remaining').textContent = Math.floor(left / 86400) + 'd ' + pad(Math.floor(left / 3600) % 24) + 'h ' + pad(Math.floor(left / 60) % 60) + 'm ' + pad(left % 60) + 's';
+      document.getElementById('date').textContent = dateFormat.format(now);
+      digits(document.getElementById('clock'), pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()), true);
+      document.getElementById('zone').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone + ' · UTC' + (now.getTimezoneOffset() > 0 ? '−' : '+') + pad(Math.floor(Math.abs(now.getTimezoneOffset()) / 60)) + ':' + pad(Math.abs(now.getTimezoneOffset()) % 60);
+      document.getElementById('progress').textContent = (state.fraction * 100).toFixed(6) + '% of ' + state.year;
+      document.getElementById('pace').textContent = '≈ 1 every ' + Math.floor(state.secondsPerDeath / 60) + 'm ' + Math.round(state.secondsPerDeath % 60) + 's · refreshes every second';
+      var mode = document.getElementById('mode');
+      mode.textContent = simulation ? 'Simulated · ' + simulation.speed + '× speed' : 'Live · device clock';
+      mode.className = 'mode' + (simulation ? ' simulated' : '');
+      renderRollover(now);
+      timer = window.setTimeout(tick, 1000 - Date.now() % 1000);
+    }
+
+    document.getElementById('rollover').addEventListener('click', function () {
+      debug.hidden = true;
+      simulate(new Date(clockNow().getFullYear(), 11, 31, 23, 59, 50).getTime(), 1);
+    });
+    document.getElementById('next-death').addEventListener('click', function () {
+      var state = estimateAt(clockNow());
+      if (!state.annual) return;
+      simulate(state.start + (state.deaths + 1) / state.annual * (state.end - state.start) - 2000, 1);
+    });
+    document.getElementById('live').addEventListener('click', function () { simulation = null; tick(); });
+    document.querySelector('main').addEventListener('click', function () { debug.hidden = false; });
+    document.getElementById('hide-debug').addEventListener('click', function () { debug.hidden = true; });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+
+    // Optional reproducible previews: ?at=2026-12-31T23:59:55 (local time), &speed=0 to freeze.
+    var requestedDate = new Date(params.get('at') || 'invalid');
+    if (params.has('at') && !isNaN(requestedDate.getTime())) {
+      var speed = params.has('speed') ? Number(params.get('speed')) : 1;
+      simulate(requestedDate.getTime(), Number.isFinite(speed) && speed >= 0 ? speed : 1);
+    } else { tick(); }
+    }());
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# Christmas kiosk
+# Photo frame kiosk
 
-Home HQ's Android WebView kiosk, built with this project's `christmas.html`
+Home HQ's Android WebView kiosk, built with this project's `smoking.html`
 bundled inside the APK. The local origin `http://127.0.0.1:8765/` is answered
 from APK assets by the WebView; no HTTP server or Mac is required.
 The app accepts only bundled URLs and has no Internet or network-state permission.
@@ -25,16 +25,20 @@ generated directories.
 ## Build and update
 
 ```sh
-bash kiosk/build-christmas.sh
-adb -d install -r artifacts/christmas-kiosk.apk
+bash kiosk/build-smoking.sh
+adb -d install -r artifacts/smoking-kiosk.apk
 adb -d shell am start -n com.wesbos.homehq/.MainActivity --es url http://127.0.0.1:8765/ --ez menu_button true
 ```
 
-Edit the root `christmas.html`, then rebuild and reinstall to update the page.
+Edit the root `smoking.html`, then rebuild and reinstall to update the page.
 The wrapper copies it to `kiosk/site/index.html` on every build. The APK uses
 Android API 23 minimum and targets API 28. Do not delete the signing key at
 `.build-tools/signing/christmas.keystore`: future updates need the same key.
 It is a local debug signing key, not a production release credential.
+
+To restore the Christmas page, build with `bash kiosk/build-christmas.sh` and
+install `artifacts/christmas-kiosk.apk` instead. Both builds update Home HQ
+with the same signing key and preserve its saved Home and Menu settings.
 
 The build tools are local to `.build-tools/`, not installed system-wide:
 
@@ -61,7 +65,7 @@ The wrapper expects the JDK at
 `.build-tools/jdk/jdk-17.0.21.1+2/Contents/Home`.
 
 `kiosk/site/` and `kiosk/upstream/build/` are generated and can be removed
-between builds. The final APK is copied to `artifacts/christmas-kiosk.apk`.
+between builds. The final APK is copied to `artifacts/smoking-kiosk.apk`.
 All three locations are excluded from version control; old screenshots and
 UI dumps have been removed.
 

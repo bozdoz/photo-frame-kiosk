@@ -84,13 +84,31 @@ the repository cleanup; they are not retained evidence files here.
   network-time recovery, network retries, and Internet/network-state
   permissions from the kiosk source. Only bundled page URLs are accepted.
   The APK built and its signature verified; its bundled HTML matched the
-  source. This build has not been installed or tested on the frame.
+  source. These changes were subsequently installed with the smoking-deaths
+  kiosk described below.
 - Set `screen_brightness` from `204` to `64` over USB ADB at the user's
   requested 25%. The firmware clamps the active backlight to `75` out of
   `255` (about 29%), confirmed by `dumpsys display`.
 - Confirmed Android's brightness dialog belongs to the disabled SystemUI
   package. Launching `android.intent.action.SHOW_BRIGHTNESS_DIALOG` failed
   to resolve while SystemUI was disabled. SystemUI remains disabled.
+
+## Smoking-deaths kiosk update on 2026-12-07
+
+- Built `smoking.html` with `bash kiosk/build-smoking.sh` and installed
+  `artifacts/smoking-kiosk.apk` as an update to Home HQ using the existing
+  signing key. The APK signature verified and bundled HTML matched the source.
+- Confirmed Home HQ remains the saved preferred Home app and Home opens it.
+- Verified the counter rendered at 1280×800, tap revealed Menu, and
+  **Menu → Android settings** opened `com.android.settings/.Settings`.
+- Found the device clock had reset to January 2025. Synchronized it to the
+  Mac through Android's alarm service; the existing timezone was preserved.
+  The offline counter depends on the device retaining the correct time.
+- Reboot verification is pending: after the requested ADB reboot, USB
+  disconnected and had not reappeared during the check. Automatic startup
+  of this build and clock retention across reboot are not yet verified.
+- APK SHA-256:
+  `64fd9495f5a00a0ab08ca8cafce11274a5252a21896481084fd6e136468718ff`.
 
 ## Remaining checks and maintenance
 

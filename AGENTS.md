@@ -27,7 +27,8 @@ measurements and setup results.
 
 ## File structure
 
-- `christmas.html`: editable source for the current Christmas kiosk page.
+- `smoking.html`: editable source for the current smoking-deaths kiosk page.
+- `christmas.html`: editable source for the Christmas kiosk page.
 - `kiosk/`: build scripts and maintenance instructions in `README.md`;
   `upstream/` contains Home HQ source with local changes to preserve.
 - `docs/device.md`: hardware details, setup history, and validation limits.
