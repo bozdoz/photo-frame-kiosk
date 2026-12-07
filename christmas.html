@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092f28">
+  <title>Merry Christmas</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; }
+
+    body {
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 40%, #195244 0%, transparent 65%),
+        #092f28;
+      color: #fff0ce;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 22px;
+      border: 1px solid #e5bd6755;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    main { width: 100%; padding: 32px; text-align: center; }
+
+    h1 {
+      margin: 0;
+      font-size: min(17vw, 26vh, 220px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.045em;
+      text-shadow: 0 6px 25px #0003;
+    }
+
+    .word { display: block; white-space: nowrap; }
+
+    .letter { position: relative; color: transparent; }
+    .letter.typed { color: var(--ink); }
+
+    .letter.current::after {
+      content: "";
+      position: absolute;
+      left: 100%;
+      top: 0.17em;
+      height: 0.78em;
+      width: 0.025em;
+      min-width: 2px;
+      background: #ffe5a3;
+      animation: blink 0.9s step-end infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .letter.current::after { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 aria-label="Merry Christmas">
+      <span class="word" aria-hidden="true">Merry</span>
+      <span class="word" aria-hidden="true">Christmas</span>
+    </h1>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var colors = ['#ff777b', '#f9d577', '#fff0ce', '#8fdbc0', '#f7adce'];
+      var letters = [];
+      var timer;
+      var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      document.querySelectorAll('.word').forEach(function (word, row) {
+        var text = word.textContent;
+        word.textContent = '';
+        Array.from(text).forEach(function (character, index) {
+          var letter = document.createElement('span');
+          letter.className = 'letter';
+          letter.textContent = character;
+          letter.style.setProperty('--ink', colors[(index + row * 2) % colors.length]);
+          word.appendChild(letter);
+          letters.push(letter);
+        });
+      });
+
+      function play() {
+        window.clearTimeout(timer);
+        letters.forEach(function (letter) { letter.className = 'letter'; });
+
+        if (motion.matches) {
+          letters.forEach(function (letter) { letter.classList.add('typed'); });
+          return;
+        }
+
+        var index = 0;
+        function type() {
+          if (index > 0) letters[index - 1].classList.remove('current');
+          letters[index].classList.add('typed', 'current');
+          index += 1;
+
+          if (index < letters.length) {
+            timer = window.setTimeout(type, index === 5 ? 550 : 150 + (index % 3) * 55);
+          } else {
+            timer = window.setTimeout(play, 6500);
+          }
+        }
+
+        timer = window.setTimeout(type, 450);
+      }
+
+      motion.addEventListener('change', play);
+      play();
+    }());
+  </script>
+</body>
+</html>
